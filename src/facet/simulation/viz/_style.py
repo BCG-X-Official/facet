@@ -230,7 +230,7 @@ class SimulationMatplotStyle(MatplotStyle, SimulationStyle):
 
                 # calculate the height, and pad it with the multiple of the tick
                 # label height provided in arg padding
-                return (
+                return float(
                     max(x_axis_vertical_position - x_axis_labels_lower, 0)
                     + (x_axis_labels_upper - x_axis_labels_lower) * padding
                 )
