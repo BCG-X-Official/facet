@@ -41,7 +41,7 @@ on `stackoverflow <https://stackoverflow.com/>`_.
 
         # run inspector
         inspector = LearnerInspector(
-            pipeline=clf_selector.best_estimator_,
+            model=clf_selector.best_estimator_,
             n_jobs=-3,
             verbose=False,
         ).fit(sample=sample)

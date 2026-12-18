@@ -12,6 +12,14 @@ FACET 2.2
 FACET 2.2 is a maintenance release to catch up with the latest versions of
 :mod:`gamma-pytools`. :mod:`sklearndf`, |shap|, and :mod:`numpy`.
 
+2.2.3
+~~~~~
+
+- DOC: Fix the quickstart guide, FAQs and tutorial notebooks to pass the learner to
+  :class:`.LearnerInspector` as ``model`` instead of the non-existent ``pipeline``
+  argument (issue #390)
+
+
 2.2.2
 ~~~~~
 
