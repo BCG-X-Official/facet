@@ -66,14 +66,19 @@ tests:
         - if: env.exists('FACET_V_ZIPP')
           then:
             - zipp ${{ env.get('FACET_V_ZIPP') }}
-    script: |
-      if [[ -n "${FACET_V_BORUTA}" ]]; then
-        pip install "Boruta ${FACET_V_BORUTA}"
-      fi
-      conda list
-      python -c 'import facet; import os; assert facet.__version__ == os.environ["PKG_VERSION"]'
-      cd "${FACET_PATH}/facet"
-      pytest -vs test
+    script:
+      env:
+        # the test environment does not inherit the environment of the build
+        FACET_PATH: ${{ env.get('FACET_PATH') }}
+        FACET_V_BORUTA: ${{ env.get('FACET_V_BORUTA', default='') }}
+      content: |
+        if [[ -n "${FACET_V_BORUTA}" ]]; then
+          pip install "Boruta ${FACET_V_BORUTA}"
+        fi
+        pip list
+        python -c 'import facet; import os; assert facet.__version__ == os.environ["PKG_VERSION"]'
+        cd "${FACET_PATH}/facet"
+        pytest -vs test
 
 about:
   license: OSL-2.0
