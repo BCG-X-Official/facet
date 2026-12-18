@@ -111,7 +111,7 @@ stages:
               # package dependencies for mypy
               dependencies=(
                 numpy~=2.2
-                gamma-pytools~=3.0
+                "gamma-pytools>=3.0,<3.1a"
                 sklearndf~=2.4
               )
               python -m pip install mypy "${dependencies[@]}"
