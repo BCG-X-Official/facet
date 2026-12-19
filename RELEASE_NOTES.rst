@@ -15,6 +15,10 @@ FACET 2.2 is a maintenance release to catch up with the latest versions of
 2.2.3
 ~~~~~
 
+- API: limit :mod:`gamma-pytools` to versions below 3.1 (``>=3.0,<3.1a``).
+  FACET 2.2 is not compatible with :mod:`gamma-pytools` 3.1, which removes
+  ``AllTracker`` and requires Python 3.12 or later. FACET 2.3 supports
+  :mod:`gamma-pytools` 3.1.
 - DOC: Fix the quickstart guide, FAQs and tutorial notebooks to pass the learner to
   :class:`.LearnerInspector` as ``model`` instead of the non-existent ``pipeline``
   argument (issue #390)
