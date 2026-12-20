@@ -571,9 +571,17 @@ The release process has the following key steps:
   * Pre-fill the GitHub release title and description, including the changelog based on
     commits since the last release. Please note this can be manually edited to be more
     succinct afterwards
-  * Attach build artifacts (conda and pip packages) to GitHub release
-  * Upload build artifacts to conda/PyPI using ``anaconda upload`` and
-    ``flit publish``, respectively
+  * Upload the conda package to anaconda.org using ``anaconda upload``, then build the
+    pip packages (wheel and sdist) once with ``flit build`` and upload them to PyPI
+    using ``twine upload``
+  * Attach the wheel and sdist uploaded to PyPI, and the conda package, to the GitHub
+    release; the release is created with ``gh release create``, which publishes it only
+    after the files are attached, as required for immutable releases
+
+  The release job reads its secrets from the Azure variable group
+  ``artifact_publication``, including ``pypi_facet_uploads`` (a PyPI API token) and
+  ``github_release_token`` (a fine-grained GitHub token with *Contents: read and write*
+  for this repository).
 
 -  Remove any test versions for pip from PyPI test
 -  Merge ``release/<version>`` back onto the baseline branch from which
