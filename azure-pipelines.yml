@@ -560,10 +560,6 @@ stages:
 
           - task: DownloadBuildArtifacts@0
             inputs:
-              artifactName: tox_default
-
-          - task: DownloadBuildArtifacts@0
-            inputs:
               artifactName: conda_default
 
           - script: |
@@ -600,53 +596,70 @@ stages:
           - script: |
               set -eux
               cd $(System.DefaultWorkingDirectory)/$(project_root)
-              pip install flit
-              flit install -s
-              flit publish
+              # flit_core 4 does not support the [tool.flit.metadata] table in
+              # pyproject.toml; use the same flit_core versions as in [build-system]
+              pip install "flit~=3.7" "flit_core>=2,<4"
+              # build the wheel and sdist once, so that PyPI and the GitHub release get
+              # the same files
+              flit build
+              pip install twine
+              twine check dist/*
+              twine upload --non-interactive dist/*
               # set +x to prevent Azure from randomly appending a \' of the ## statement
               set +x
               echo "##vso[task.setvariable variable=pypi_published]True"
             displayName: 'Publish to PyPi'
             condition: and(eq(variables['source_is_release_branch'], 'True'), eq(variables['conda_published'], 'True'))
             env:
-              FLIT_PASSWORD: $(pypi_facet_uploads)
-              FLIT_USERNAME: __token__
+              TWINE_PASSWORD: $(pypi_facet_uploads)
+              TWINE_USERNAME: __token__
 
-          - task: GitHubRelease@1
-            condition: >
-              and(
-                eq(variables['source_is_release_branch'], 'True'),
-                succeededOrFailed(),
-                or(
-                  eq(variables['conda_published'], 'True'),
-                  eq(variables['pypi_published'], 'True')
-                )
-              )
-            inputs:
-              gitHubConnection: github-release
-              repositoryName: $(Build.Repository.Name)
-              action: create
-              target: $(Build.SourceVersion)
-              tagSource: userSpecifiedTag
-              tag: $(current_version)
-              title: $(project_name) $(current_version)
-              releaseNotesSource: inline
-              releaseNotesInline: |
-                This is the $(current_version) release of $(package_name).
+          - script: |
+              set -eux
+              cd $(System.DefaultWorkingDirectory)/$(project_root)
 
-                You can upgrade your current pip installation via
+              # attach the files uploaded to PyPI, and the conda package
+              shopt -s nullglob
+              assets=(dist/*.whl dist/*.tar.gz $(System.ArtifactsDirectory)/conda_default/conda/noarch/$(package_name)-*.conda $(System.ArtifactsDirectory)/conda_default/conda/noarch/$(package_name)-*.tar.bz2)
+              if [ ${#assets[@]} -lt 3 ]; then
+                echo "expected a wheel, an sdist and a conda package, found: ${assets[*]}"
+                exit 1
+              fi
 
-                    pip install --upgrade $(package_name)
+              prerelease=()
+              if [ "$(is_prerelease)" = "True" ]; then
+                prerelease=(--prerelease)
+              fi
 
-                Your conda package can be upgraded by running
+              notes=$(Agent.TempDirectory)/release_notes.md
+              cat > "${notes}" <<EOF
+              This is the $(current_version) release of $(package_name).
 
-                    conda install -c conda-forge -c bcg_gamma $(package_name)
+              You can upgrade your current pip installation via
 
-              isDraft: false
-              isPrerelease: $(is_prerelease)
-              assets: |
-                $(System.ArtifactsDirectory)/tox_default/tox/$(package_name)-*.tar.gz
-                $(System.ArtifactsDirectory)/conda_default/conda/noarch/$(package_name)-*.conda
+                  pip install --upgrade $(package_name)
+
+              Your conda package can be upgraded by running
+
+                  conda install -c conda-forge -c bcg_gamma $(package_name)
+              EOF
+
+              # gh creates a draft, attaches the files and only then publishes the
+              # release; GitHub does not accept files for a published immutable release,
+              # and a tag once used by an immutable release can never get a release again
+              gh release create "$(current_version)" \
+                --repo "$(Build.Repository.Name)" \
+                --target "$(Build.SourceVersion)" \
+                --title "$(project_name) $(current_version)" \
+                --notes-file "${notes}" \
+                --generate-notes \
+                ${prerelease[@]+"${prerelease[@]}"} \
+                "${assets[@]}"
+            displayName: 'Create GitHub release'
+            condition: and(eq(variables['source_is_release_branch'], 'True'), eq(variables['pypi_published'], 'True'))
+            env:
+              # fine-grained token with "Contents: read and write" for this repository
+              GH_TOKEN: $(github_release_token)
   # render docs and publish to GitHub Pages
   - stage:
     displayName: 'Docs'
